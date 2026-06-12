@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Кошка-Погодушка</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #ffd6e7 0%, #c9e9ff 50%, #d6ffe7 100%);
+    min-height: 100vh;
+    padding: 10px 14px;
+    color: #333;
+    zoom: 1.265;
+  }
+  h1 {
+    text-align: center;
+    color: #555;
+    margin: 0 0 8px;
+    font-weight: 300;
+    font-size: 24px;
+  }
+  .refresh-wrap { text-align: center; margin-top: 8px; }
+  .cloud-btn {
+    position: relative;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    width: 160px;
+    height: 70px;
+    transition: transform 0.15s ease;
+    filter: drop-shadow(0 4px 12px rgba(100,150,200,0.25));
+  }
+  .cloud-btn:hover { transform: translateY(-3px) scale(1.04); }
+  .cloud-btn:active { transform: translateY(1px) scale(0.98); }
+  .cloud-btn:disabled { cursor: wait; opacity: 0.7; }
+  .cloud-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cloud-btn span {
+    position: relative;
+    display: inline-block;
+    line-height: 70px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #4a7a9c;
+    z-index: 1;
+  }
+  .cloud-btn.spinning svg { animation: spin 0.8s linear infinite; transform-origin: 50% 55%; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  .cat-widget {
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .scene-area {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    height: 180px;
+    margin: 0 auto 4px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .scene-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cat {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 160px;
+    height: 175px;
+    z-index: 2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cat.happy .cat-body-group {
+    animation: happy-bounce 0.6s ease-out;
+  }
+  @keyframes happy-bounce {
+    0%   { transform: translateY(0)   scale(1, 1); }
+    25%  { transform: translateY(-14px) scale(1.08, 0.94); }
+    55%  { transform: translateY(0)   scale(0.96, 1.06); }
+    80%  { transform: translateY(-4px) scale(1.02, 0.98); }
+    100% { transform: translateY(0)   scale(1, 1); }
+  }
+  .cat.happy .eye { animation: wink 0.6s ease-out; }
+  @keyframes wink {
+    0%, 100% { transform: scaleY(1); }
+    40%, 60% { transform: scaleY(0.08); }
+  }
+  .heart-burst {
+    position: absolute;
+    pointer-events: none;
+    font-size: 22px;
+    z-index: 3;
+    animation: burst 1.1s ease-out forwards;
+  }
+  @keyframes burst {
+    0%   { transform: translate(-50%, 0) scale(0.4); opacity: 0; }
+    20%  { opacity: 1; }
+    100% { transform: translate(var(--dx, -50%), var(--dy, -80px)) scale(1.2); opacity: 0; }
+  }
+  .cat svg { width: 100%; height: 100%; overflow: visible; }
+  .cat .mouth, .cat .whisker { stroke: #2a2c30; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+
+  .cat-body-group {
+    transform-origin: 100px 140px;
+    animation: breathe 3.5s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1, 1); }
+    50%      { transform: scale(1.025, 1.04); }
+  }
+
+  .cat .tail {
+    transform-origin: 138px 135px;
+    animation: tail-wag 2.6s ease-in-out infinite;
+  }
+  @keyframes tail-wag {
+    0%, 100% { transform: rotate(-12deg); }
+    50%      { transform: rotate(14deg); }
+  }
+
+  .cat .ear-l { transform-origin: 70px 50px; animation: ear-twitch-l 6s ease-in-out infinite; }
+  .cat .ear-r { transform-origin: 130px 50px; animation: ear-twitch-r 7s ease-in-out infinite; }
+  @keyframes ear-twitch-l {
+    0%, 88%, 100% { transform: rotate(0); }
+    92%           { transform: rotate(-8deg); }
+    96%           { transform: rotate(2deg); }
+  }
+  @keyframes ear-twitch-r {
+    0%, 80%, 100% { transform: rotate(0); }
+    85%           { transform: rotate(7deg); }
+    90%           { transform: rotate(-2deg); }
+  }
+
+  .cat .eye { transform-origin: center; animation: blink 4.5s infinite; }
+  .cat .eye-l { transform-box: fill-box; }
+  .cat .eye-r { transform-box: fill-box; }
+  @keyframes blink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    93%, 97%      { transform: scaleY(0.08); }
+    95%           { transform: scaleY(1); }
+  }
+
+  .cat .cheek { fill: #ffb3c6; opacity: 0.7; animation: blush 5s ease-in-out infinite; }
+  @keyframes blush {
+    0%, 100% { opacity: 0.55; }
+    50%      { opacity: 0.85; }
+  }
+
+  .cat .paw-wave {
+    transform-origin: 145px 175px;
+    animation: paw-wave 4s ease-in-out infinite;
+  }
+  @keyframes paw-wave {
+    0%, 70%, 100% { transform: rotate(0); }
+    80%           { transform: rotate(-18deg); }
+    90%           { transform: rotate(-10deg); }
+  }
+
+  .cat .sparkle {
+    transform-origin: center;
+    animation: sparkle-float 4s ease-in-out infinite;
+  }
+  .cat .sparkle-2 { animation-delay: -1.3s; }
+  .cat .sparkle-3 { animation-delay: -2.6s; }
+  @keyframes sparkle-float {
+    0%, 100% { transform: translateY(0) scale(0.6); opacity: 0; }
+    25%      { transform: translateY(-6px) scale(1); opacity: 1; }
+    75%      { transform: translateY(-18px) scale(0.8); opacity: 0.6; }
+  }
+
+  .cat .heart {
+    transform-origin: center;
+    animation: heart-pop 6s ease-in-out infinite;
+    opacity: 0;
+  }
+  @keyframes heart-pop {
+    0%, 70%, 100% { transform: translateY(0) scale(0); opacity: 0; }
+    78%           { transform: translateY(-4px) scale(1.1); opacity: 1; }
+    90%           { transform: translateY(-20px) scale(0.9); opacity: 0.7; }
+    95%           { transform: translateY(-30px) scale(0.6); opacity: 0; }
+  }
+  .cat-msg {
+    font-size: 17px;
+    color: #ff6b8b;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .cat-advice {
+    font-size: 13.5px;
+    color: #666;
+    background: rgba(255,255,255,0.5);
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin: 4px auto 6px;
+    max-width: 320px;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .cat-advice strong { font-size: 14px; }
+  .cat-advice ul { list-style: none; padding: 0; }
+  .cat-advice li { padding: 1px 0; }
+  .cat-advice li::before { content: "🐾 "; margin-right: 2px; }
+  .current-row {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0;
+  }
+  .current-weather { font-size: 38px; }
+  .current-temp { font-size: 32px; font-weight: 200; color: #333; }
+  .current-desc { font-size: 15px; color: #777; }
+  .extras {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    font-size: 13px; color: #555; margin-top: 4px;
+  }
+  .extras span { white-space: nowrap; }
+  .current-location { font-size: 14px; color: #999; margin-bottom: 4px; }
+  .forecast {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .day {
+    background: rgba(255,255,255,0.6);
+    border-radius: 10px;
+    padding: 6px 2px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .day-name { color: #888; margin-bottom: 2px; font-size: 12px; }
+  .day-icon { font-size: 20px; }
+  .day-temp { font-weight: 500; margin-top: 2px; }
+  .day-temp-min { color: #888; font-size: 12px; }
+  .day-wind { color: #6a8aa8; font-size: 10px; margin-top: 1px; }
+  .hour-wind { color: #6a8aa8; font-size: 10px; margin-top: 1px; }
+
+  .places-widget {
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+  }
+  .places-title {
+    font-size: 17px;
+    color: #555;
+    margin-bottom: 8px;
+    font-weight: 400;
+    text-align: center;
+  }
+  .place {
+    background: rgba(255,255,255,0.6);
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .place-info { flex: 1; }
+  .place-name { font-size: 16px; font-weight: 500; color: #333; }
+  .place-desc { font-size: 13px; color: #777; margin-top: 2px; }
+  .place-icon { font-size: 28px; margin: 0 8px; }
+  .place-temp { font-size: 24px; font-weight: 300; color: #333; }
+  .hourly-title { font-size: 16px; color: #666; margin: 14px 0 8px; text-align: center; font-weight: 500; }
+  .hourly {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .hour {
+    background: rgba(255,255,255,0.6);
+    border-radius: 10px;
+    padding: 8px 2px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .hour-time { color: #888; font-size: 12px; }
+  .hour-icon { font-size: 22px; margin: 2px 0; }
+  .hour-temp { font-weight: 500; color: #333; }
+  .loading { text-align: center; color: #999; padding: 20px; }
+  .updated { font-size: 13px; color: #aaa; text-align: center; margin-top: 16px; }
+
+  @media (max-width: 768px) {
+    body { zoom: 1; padding: 6px 8px; overflow: auto; }
+    h1 { font-size: 18px; margin: 4px 0 6px; }
+    .container { grid-template-columns: 1fr; gap: 8px; }
+    .cat-widget, .places-widget { padding: 10px 12px; border-radius: 16px; }
+    .scene-area { max-width: 100%; height: 160px; }
+    .cat { width: 140px; height: 160px; }
+    .cat-msg { font-size: 15px; }
+    .cat-advice { font-size: 12.5px; padding: 6px 10px; max-width: 100%; }
+    .cat-advice strong { font-size: 13px; }
+    .current-weather { font-size: 32px; }
+    .current-temp { font-size: 28px; }
+    .current-desc { font-size: 13px; }
+    .extras { font-size: 12px; gap: 8px; }
+    .day { font-size: 11px; padding: 4px 1px; }
+    .day-icon { font-size: 17px; }
+    .day-name, .day-temp-min, .day-wind, .hour-wind, .hour-time { font-size: 10px; }
+    .hour-icon { font-size: 18px; }
+    .hour { padding: 5px 1px; font-size: 11px; }
+    .place { padding: 6px 10px; }
+    .place-name { font-size: 14px; }
+    .place-desc { font-size: 11px; }
+    .place-icon { font-size: 22px; }
+    .place-temp { font-size: 20px; }
+    .places-title { font-size: 14px; }
+    .hourly-title { font-size: 14px; margin: 8px 0 4px; }
+    .cloud-btn { width: 140px; height: 60px; }
+    .cloud-btn span { line-height: 60px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+  <h1>🌸 Кошка-Погодушка 🌸</h1>
+  <div class="container">
+    <div class="cat-widget">
+      <div class="scene-area">
+        <svg class="scene-bg" id="sceneBg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="cat">
+        <svg viewBox="0 0 200 215">
+          <defs>
+            <radialGradient id="furGrad" cx="50%" cy="35%" r="70%">
+              <stop offset="0%"  stop-color="#dde1e8"/>
+              <stop offset="55%" stop-color="#a8aeb8"/>
+              <stop offset="100%" stop-color="#74787f"/>
+            </radialGradient>
+            <radialGradient id="pointGrad" cx="50%" cy="50%" r="65%">
+              <stop offset="0%"  stop-color="#454850"/>
+              <stop offset="100%" stop-color="#22252a"/>
+            </radialGradient>
+            <radialGradient id="bellyGrad" cx="50%" cy="50%" r="55%">
+              <stop offset="0%"  stop-color="#f5f6f8"/>
+              <stop offset="100%" stop-color="#c6cad1"/>
+            </radialGradient>
+            <pattern id="stripePat" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+              <path d="M 0 3 Q 3 1 6 3" stroke="#3a3d45" stroke-width="1.2" fill="none" opacity="0.55"/>
+            </pattern>
+            <radialGradient id="eyeGrad" cx="35%" cy="30%" r="80%">
+              <stop offset="0%"  stop-color="#cfe89a"/>
+              <stop offset="55%" stop-color="#7aa84a"/>
+              <stop offset="100%" stop-color="#3a5e1c"/>
+            </radialGradient>
+            <radialGradient id="earGrad" cx="50%" cy="80%" r="70%">
+              <stop offset="0%"  stop-color="#e8a8b8"/>
+              <stop offset="100%" stop-color="#a86878"/>
+            </radialGradient>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.5"/>
+              <feOffset dx="0" dy="1.5"/>
+              <feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+              <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Floating sparkles & hearts -->
+          <g class="sparkle" transform="translate(35 50)">
+            <path fill="#ffd166" d="M 0 -7 L 1.5 -1.5 L 7 0 L 1.5 1.5 L 0 7 L -1.5 1.5 L -7 0 L -1.5 -1.5 Z"/>
+          </g>
+          <g class="sparkle sparkle-2" transform="translate(170 70)">
+            <path fill="#a3d8f4" d="M 0 -5 L 1 -1 L 5 0 L 1 1 L 0 5 L -1 1 L -5 0 L -1 -1 Z"/>
+          </g>
+          <g class="sparkle sparkle-3" transform="translate(160 30)">
+            <path fill="#ffb3c6" d="M 0 -6 L 1.2 -1.2 L 6 0 L 1.2 1.2 L 0 6 L -1.2 1.2 L -6 0 L -1.2 -1.2 Z"/>
+          </g>
+          <g class="heart" transform="translate(30 30)">
+            <path fill="#ff6b8b" d="M 0 4 C -8 -4 -8 -12 -4 -12 C -1 -12 0 -10 0 -8 C 0 -10 1 -12 4 -12 C 8 -12 8 -4 0 4 Z"/>
+          </g>
+
+          <!-- TAIL -->
+          <g class="tail" filter="url(#softShadow)">
+            <path fill="url(#furGrad)" stroke="#3a3d45" stroke-width="1"
+                  d="M 138 135 Q 182 122 184 78 Q 185 55 168 55 Q 154 55 154 72 Q 156 102 128 122 Z"/>
+          </g>
+
+          <g class="cat-body-group">
+            <!-- BODY -->
+            <ellipse fill="url(#furGrad)" stroke="#3a3d45" stroke-width="1" cx="100" cy="150" rx="54" ry="42" filter="url(#softShadow)"/>
+            <!-- Belly -->
+            <ellipse fill="url(#bellyGrad)" cx="100" cy="160" rx="34" ry="26"/>
+
+            <!-- Back paws -->
+            <ellipse fill="url(#furGrad)" stroke="#3a3d45" stroke-width="0.8" cx="72" cy="186" rx="14" ry="9"/>
+            <ellipse fill="url(#furGrad)" stroke="#3a3d45" stroke-width="0.8" cx="128" cy="186" rx="14" ry="9"/>
+            <ellipse fill="#ffb3c6" cx="72" cy="188" rx="4" ry="2.5"/>
+            <ellipse fill="#ffb3c6" cx="128" cy="188" rx="4" ry="2.5"/>
+
+            <!-- Waving paw -->
+            <g class="paw-wave">
+              <ellipse fill="url(#furGrad)" stroke="#3a3d45" stroke-width="0.8" cx="145" cy="175" rx="10" ry="7"/>
+              <ellipse fill="#ffb3c6" cx="145" cy="176" rx="3" ry="2"/>
+            </g>
+
+            <!-- EARS (gray with pink inner) -->
+            <g class="ear-l" filter="url(#softShadow)">
+              <path fill="url(#furGrad)" stroke="#3a3d45" stroke-width="0.8"
+                    d="M 56 65 Q 44 10 80 38 Q 84 50 76 62 Z"/>
+              <path fill="url(#earGrad)"
+                    d="M 62 58 Q 56 24 76 44 Q 78 52 72 58 Z"/>
+            </g>
+            <g class="ear-r" filter="url(#softShadow)">
+              <path fill="url(#furGrad)" stroke="#3a3d45" stroke-width="0.8"
+                    d="M 144 65 Q 156 10 120 38 Q 116 50 124 62 Z"/>
+              <path fill="url(#earGrad)"
+                    d="M 138 58 Q 144 24 124 44 Q 122 52 128 58 Z"/>
+            </g>
+
+            <!-- HEAD (rounded) -->
+            <ellipse fill="url(#furGrad)" stroke="#3a3d45" stroke-width="1" cx="100" cy="92" rx="52" ry="48" filter="url(#softShadow)"/>
+            <!-- Light muzzle/chin -->
+            <ellipse fill="url(#bellyGrad)" cx="100" cy="116" rx="22" ry="13"/>
+
+            <!-- Cheeks (blush) -->
+            <ellipse class="cheek" cx="72" cy="108" rx="9" ry="5"/>
+            <ellipse class="cheek" cx="128" cy="108" rx="9" ry="5"/>
+
+            <!-- EYES (almond, slightly tilted — Siamese signature) -->
+            <g class="eye eye-l" transform="rotate(-8 80 96)">
+              <path fill="url(#eyeGrad)" stroke="#1a1c20" stroke-width="0.8"
+                    d="M 70 96 Q 80 86 90 96 Q 80 106 70 96 Z"/>
+              <ellipse fill="#0a0a0a" cx="80" cy="96" rx="2.2" ry="6"/>
+              <circle fill="#fff" cx="82" cy="93" r="1.8"/>
+              <circle fill="#fff" cx="78" cy="99" r="0.8"/>
+            </g>
+            <g class="eye eye-r" transform="rotate(8 120 96)">
+              <path fill="url(#eyeGrad)" stroke="#1a1c20" stroke-width="0.8"
+                    d="M 110 96 Q 120 86 130 96 Q 120 106 110 96 Z"/>
+              <ellipse fill="#0a0a0a" cx="120" cy="96" rx="2.2" ry="6"/>
+              <circle fill="#fff" cx="122" cy="93" r="1.8"/>
+              <circle fill="#fff" cx="118" cy="99" r="0.8"/>
+            </g>
+
+            <!-- NOSE (pink) -->
+            <path fill="#ff7a99" stroke="#c95577" stroke-width="0.8"
+                  d="M 94 110 Q 100 108 106 110 Q 104 116 100 117 Q 96 116 94 110 Z"/>
+            <!-- MOUTH -->
+            <path class="mouth" d="M 100 116 Q 100 121 94 121"/>
+            <path class="mouth" d="M 100 116 Q 100 121 106 121"/>
+            <path class="mouth" d="M 100 119 Q 100 124 100 124"/>
+
+            <!-- WHISKERS -->
+            <line class="whisker" x1="68" y1="112" x2="46" y2="106"/>
+            <line class="whisker" x1="68" y1="116" x2="44" y2="118"/>
+            <line class="whisker" x1="68" y1="120" x2="46" y2="128"/>
+            <line class="whisker" x1="132" y1="112" x2="154" y2="106"/>
+            <line class="whisker" x1="132" y1="116" x2="156" y2="118"/>
+            <line class="whisker" x1="132" y1="120" x2="154" y2="128"/>
+          <!-- T-shirt / майка (hot) -->
+          <g id="tshirt" style="display:none">
+            <path fill="#7ec8e3" stroke="#4a98b8" stroke-width="1"
+                  d="M 55 128 Q 70 118 85 122 L 90 130 Q 100 134 110 130 L 115 122 Q 130 118 145 128 L 152 148 Q 145 152 140 145 L 140 175 Q 100 180 60 175 L 60 145 Q 55 152 48 148 Z"/>
+            <text x="100" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="sans-serif">★</text>
+          </g>
+          <!-- Sweater / кофточка (cool) -->
+          <g id="sweater" style="display:none">
+            <path fill="#d99eb8" stroke="#a8607a" stroke-width="1"
+                  d="M 50 130 Q 100 110 150 130 L 155 178 Q 100 188 45 178 Z"/>
+            <!-- knit ribbing collar -->
+            <path fill="#a8607a" d="M 72 122 Q 100 132 128 122 L 130 130 Q 100 138 70 130 Z"/>
+            <!-- knit pattern -->
+            <g stroke="#a8607a" stroke-width="0.8" fill="none" opacity="0.6">
+              <path d="M 60 140 Q 65 144 60 148 M 75 142 Q 80 146 75 150 M 90 144 Q 95 148 90 152 M 105 144 Q 110 148 105 152 M 120 142 Q 125 146 120 150 M 135 140 Q 140 144 135 148"/>
+              <path d="M 60 160 Q 65 164 60 168 M 75 162 Q 80 166 75 170 M 90 164 Q 95 168 90 172 M 105 164 Q 110 168 105 172 M 120 162 Q 125 166 120 170 M 135 160 Q 140 164 135 168"/>
+            </g>
+            <!-- cuff ribbing -->
+            <rect fill="#a8607a" x="45" y="174" width="115" height="5" rx="2"/>
+          </g>
+          <!-- Jacket / куртка (cold) -->
+          <g id="jacket" style="display:none">
+            <!-- puffy panels -->
+            <path fill="#4a6fa5" stroke="#2c4d7d" stroke-width="1"
+                  d="M 45 126 Q 100 108 155 126 L 160 182 Q 100 192 40 182 Z"/>
+            <!-- horizontal puff lines -->
+            <path fill="none" stroke="#2c4d7d" stroke-width="1.2" opacity="0.7"
+                  d="M 45 142 Q 100 148 155 142 M 45 158 Q 100 164 155 158 M 45 174 Q 100 180 155 174"/>
+            <!-- zipper -->
+            <line x1="100" y1="120" x2="100" y2="185" stroke="#d4d4d4" stroke-width="1.5"/>
+            <circle fill="#d4d4d4" cx="100" cy="125" r="2"/>
+            <!-- hood/collar -->
+            <path fill="#3d5c8c" stroke="#2c4d7d" stroke-width="1"
+                  d="M 65 122 Q 100 108 135 122 L 132 132 Q 100 122 68 132 Z"/>
+            <!-- fur trim on hood -->
+            <path fill="#e8e3d2" stroke="#a39c87" stroke-width="0.5"
+                  d="M 66 120 Q 80 108 100 105 Q 120 108 134 120 Q 120 116 100 113 Q 80 116 66 120 Z"/>
+          </g>
+          <!-- Umbrella (rain) -->
+          <g id="umbrella" style="display:none">
+            <!-- canopy -->
+            <path fill="#e84a5f" stroke="#a32a3d" stroke-width="1.5"
+                  d="M 15 38 Q 100 -22 185 38 Q 185 42 181 42 L 19 42 Q 15 42 15 38 Z"/>
+            <!-- ribs / segments -->
+            <path fill="#c93649" opacity="0.7"
+                  d="M 15 38 Q 35 22 55 38 L 19 42 Q 15 42 15 38 Z
+                     M 55 38 Q 78 18 100 38 L 55 42 Z
+                     M 145 38 Q 165 22 185 38 Q 185 42 181 42 L 145 42 Z"/>
+            <!-- segment lines -->
+            <path fill="none" stroke="#a32a3d" stroke-width="0.8"
+                  d="M 15 40 Q 35 22 55 40 M 55 40 Q 77 18 100 40 M 100 40 Q 123 18 145 40 M 145 40 Q 165 22 185 40"/>
+            <!-- tip -->
+            <circle fill="#fff" stroke="#a32a3d" stroke-width="1" cx="100" cy="38" r="3"/>
+            <!-- shaft -->
+            <rect fill="#5a3a1f" x="98" y="38" width="4" height="48"/>
+            <!-- handle (J-shape) -->
+            <path fill="none" stroke="#5a3a1f" stroke-width="4" stroke-linecap="round"
+                  d="M 100 86 Q 100 96 110 96 Q 116 96 116 90"/>
+            <!-- highlights -->
+            <path fill="#fff" opacity="0.25"
+                  d="M 30 34 Q 60 18 90 32"/>
+            <!-- rain drops -->
+            <ellipse fill="#7ec8e3" opacity="0.8" cx="40" cy="58" rx="1.5" ry="3"/>
+            <ellipse fill="#7ec8e3" opacity="0.8" cx="160" cy="55" rx="1.5" ry="3"/>
+            <ellipse fill="#7ec8e3" opacity="0.6" cx="55" cy="75" rx="1.2" ry="2.5"/>
+            <ellipse fill="#7ec8e3" opacity="0.6" cx="145" cy="72" rx="1.2" ry="2.5"/>
+          </g>
+          <!-- Sun hat (hot) -->
+          <g id="sunhat" style="display:none">
+            <ellipse fill="#f4d03f" cx="100" cy="48" rx="60" ry="9"/>
+            <ellipse fill="#e8c220" cx="100" cy="42" rx="34" ry="20"/>
+            <path fill="#ff6b8b" d="M 68 47 Q 100 39 132 47 L 132 51 Q 100 43 68 51 Z"/>
+            <!-- ribbon tails -->
+            <path fill="#ff6b8b" d="M 128 50 L 138 65 L 132 67 L 124 53 Z"/>
+          </g>
+          </g>
+        </svg>
+      </div>
+      </div>
+      <div class="cat-msg" id="catMsg">Мяу! Сейчас узнаю погодку...</div>
+      <div class="cat-advice" id="catAdvice"></div>
+      <div class="current-location" id="mainLocation">Пинск</div>
+      <div class="current-row">
+        <div class="current-weather" id="currentIcon">⏳</div>
+        <div class="current-temp" id="currentTemp">—</div>
+        <div class="current-desc" id="currentDesc">загрузка...</div>
+      </div>
+      <div class="extras" id="extras"></div>
+      <div class="forecast" id="forecast"></div>
+    </div>
+
+    <div class="places-widget">
+      <div class="places-title">📍 Три города — погода сейчас</div>
+      <div id="places"><div class="loading">Загружаю...</div></div>
+      <div class="refresh-wrap">
+        <button id="refreshBtn" class="cloud-btn" type="button">
+          <svg viewBox="0 0 200 90" aria-hidden="true">
+            <path d="M 40 70 Q 10 70 15 50 Q 5 35 25 30 Q 30 10 55 18 Q 70 0 95 12 Q 120 -2 140 16 Q 170 10 175 35 Q 195 40 185 65 Q 190 80 165 78 L 45 78 Q 30 80 40 70 Z"
+                  fill="#ffffff" stroke="#b8d4e8" stroke-width="2"/>
+          </svg>
+          <span>Обновить погоду</span>
+        </button>
+      </div>
+      <div class="hourly-title">⏰ Сегодня по часам</div>
+      <div class="hourly" id="hourly"></div>
+      <div class="updated" id="updated"></div>
+    </div>
+  </div>
+
+<script>
+const PLACES = [
+  { name: 'Пинск',  lat: 52.1229, lon: 26.0951 },
+  { name: 'Брест',  lat: 52.0976, lon: 23.7341 },
+  { name: 'Минск',  lat: 53.9023, lon: 27.5619 }
+];
+const MAIN = PLACES[0];
+
+const WMO = {
+  0:  { icon: '☀️', desc: 'Ясно' },
+  1:  { icon: '🌤️', desc: 'В основном ясно' },
+  2:  { icon: '⛅', desc: 'Переменная облачность' },
+  3:  { icon: '☁️', desc: 'Пасмурно' },
+  45: { icon: '🌫️', desc: 'Туман' },
+  48: { icon: '🌫️', desc: 'Изморозь' },
+  51: { icon: '🌦️', desc: 'Лёгкая морось' },
+  53: { icon: '🌦️', desc: 'Морось' },
+  55: { icon: '🌦️', desc: 'Сильная морось' },
+  61: { icon: '🌧️', desc: 'Лёгкий дождь' },
+  63: { icon: '🌧️', desc: 'Дождь' },
+  65: { icon: '🌧️', desc: 'Сильный дождь' },
+  71: { icon: '🌨️', desc: 'Лёгкий снег' },
+  73: { icon: '🌨️', desc: 'Снег' },
+  75: { icon: '❄️', desc: 'Сильный снег' },
+  77: { icon: '❄️', desc: 'Снежная крупа' },
+  80: { icon: '🌦️', desc: 'Ливни' },
+  81: { icon: '🌧️', desc: 'Сильные ливни' },
+  82: { icon: '⛈️', desc: 'Очень сильные ливни' },
+  85: { icon: '🌨️', desc: 'Снежные ливни' },
+  86: { icon: '❄️', desc: 'Сильные снежные ливни' },
+  95: { icon: '⛈️', desc: 'Гроза' },
+  96: { icon: '⛈️', desc: 'Гроза с градом' },
+  99: { icon: '⛈️', desc: 'Сильная гроза с градом' }
+};
+const wmo = code => WMO[code] || { icon: '❓', desc: 'Неизвестно' };
+
+const DAYS = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+function catPhrase(temp, code) {
+  if ([95,96,99].includes(code)) return 'Мяу! Гроза, я под одеялом 🙀';
+  if ([71,73,75,77,85,86].includes(code)) return 'Снежок! Лапки мёрзнут ❄️';
+  if ([61,63,65,80,81,82,51,53,55].includes(code)) return 'Дождик... возьми зонтик ☔';
+  if (temp >= 25) return 'Жарко! Мур-мур в тенёчке 🌞';
+  if (temp >= 18) return 'Тепло и уютно, мурр 💕';
+  if (temp >= 10) return 'Свежо, надень кофточку 🧶';
+  if (temp >= 0)  return 'Прохладно, лапки зябнут 🐾';
+  return 'Брр, морозно! Грейся у печки 🔥';
+}
+
+function dressCat(temp, code, precipProb) {
+  ['tshirt','sweater','jacket','umbrella','sunhat'].forEach(id =>
+    document.getElementById(id).style.display = 'none');
+
+  const isRain = [51,53,55,61,63,65,80,81,82,95,96,99].includes(code) || (precipProb !== null && precipProb >= 60);
+  const isSnow = [71,73,75,77,85,86].includes(code);
+
+  if (temp >= 24) {
+    document.getElementById('tshirt').style.display = '';
+    document.getElementById('sunhat').style.display = '';
+  } else if (temp >= 16) {
+    // Тепло — без одежды
+  } else if (temp >= 8) {
+    document.getElementById('sweater').style.display = '';
+  } else {
+    document.getElementById('jacket').style.display = '';
+  }
+  if (isSnow) {
+    document.getElementById('jacket').style.display = '';
+  }
+  if (isRain) {
+    document.getElementById('umbrella').style.display = '';
+  }
+}
+
+function moonPhase(date) {
+  const ref = Date.UTC(2000, 0, 6, 18, 14);
+  const synodic = 29.530588853;
+  const days = (date.getTime() - ref) / 86400000;
+  return ((days / synodic) % 1 + 1) % 1;
+}
+function moonPhaseName(p) {
+  if (p < 0.03 || p > 0.97) return 'Новолуние';
+  if (p < 0.22) return 'Растущий серп';
+  if (p < 0.28) return 'Первая четверть';
+  if (p < 0.47) return 'Растущая луна';
+  if (p < 0.53) return 'Полнолуние';
+  if (p < 0.72) return 'Убывающая луна';
+  if (p < 0.78) return 'Последняя четверть';
+  return 'Убывающий серп';
+}
+
+function setScene(code, precipProb) {
+  const h = new Date().getHours();
+  const isRain = [51,53,55,61,63,65,80,81,82,95,96,99].includes(code) || (precipProb !== null && precipProb >= 60);
+  const isSnow = [71,73,75,77,85,86].includes(code);
+  const isCloudy = [2,3,45,48].includes(code) || isRain || isSnow;
+  const isStormy = [95,96,99].includes(code);
+
+  let timeOfDay;
+  if (h >= 6 && h < 12) timeOfDay = 'morning';
+  else if (h >= 12 && h < 18) timeOfDay = 'day';
+  else if (h >= 18 && h < 22) timeOfDay = 'evening';
+  else timeOfDay = 'night';
+
+  const bg = document.getElementById('sceneBg');
+
+  // sky gradient
+  let skyTop, skyBot;
+  if (timeOfDay === 'morning')      { skyTop = '#ffd9b8'; skyBot = '#fff6e3'; }
+  else if (timeOfDay === 'day')     { skyTop = isStormy ? '#5d6b7a' : isCloudy ? '#a8c5dc' : '#7ec8e3'; skyBot = '#e5f4fb'; }
+  else if (timeOfDay === 'evening') { skyTop = '#6a4b7a'; skyBot = '#ffb38a'; }
+  else                              { skyTop = '#0e1b3a'; skyBot = '#2c3e6b'; }
+
+  let svg = `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${skyTop}"/>
+        <stop offset="100%" stop-color="${skyBot}"/>
+      </linearGradient>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${timeOfDay==='night'?'#1d3a2a':'#7fb86b'}"/>
+        <stop offset="100%" stop-color="${timeOfDay==='night'?'#0c2018':'#4a8a3a'}"/>
+      </linearGradient>
+    </defs>
+    <rect width="320" height="180" fill="url(#sky)"/>
+    <rect y="135" width="320" height="45" fill="url(#ground)"/>
+  `;
+
+  // === MORNING / DAY ===
+  if (timeOfDay === 'morning' || timeOfDay === 'day') {
+    if (isStormy) {
+      // lightning + dark clouds
+      svg += `
+        <ellipse cx="80" cy="40" rx="40" ry="14" fill="#3d4654"/>
+        <ellipse cx="240" cy="50" rx="50" ry="16" fill="#3d4654"/>
+        <ellipse cx="160" cy="35" rx="55" ry="18" fill="#2c3340"/>
+        <path d="M 90 60 L 80 80 L 88 80 L 78 100" stroke="#ffe066" stroke-width="3" fill="none" stroke-linecap="round">
+          <animate attributeName="opacity" values="0;1;0;0;1;0;0" dur="3s" repeatCount="indefinite"/>
+        </path>
+        <line x1="20" y1="100" x2="30" y2="130" stroke="#a8c5dc" stroke-width="1" opacity="0.5"/>
+        <line x1="50" y1="95" x2="58" y2="125" stroke="#a8c5dc" stroke-width="1" opacity="0.5"/>
+        <line x1="280" y1="100" x2="288" y2="130" stroke="#a8c5dc" stroke-width="1" opacity="0.5"/>`;
+    } else if (isRain) {
+      // shelter (roof) over cat + dark clouds + falling rain
+      svg += `
+        <ellipse cx="60" cy="35" rx="35" ry="12" fill="#8a9aae"/>
+        <ellipse cx="160" cy="30" rx="55" ry="16" fill="#7a8aa0"/>
+        <ellipse cx="270" cy="40" rx="40" ry="14" fill="#8a9aae"/>
+        <!-- rain streaks -->
+        ${Array.from({length: 18}, (_, i) => {
+          const x = 20 + (i*16) % 280;
+          const delay = (i * 0.13).toFixed(2);
+          return `<line x1="${x}" y1="50" x2="${x-3}" y2="65" stroke="#9bd4ef" stroke-width="1.5" stroke-linecap="round" opacity="0.7">
+            <animateTransform attributeName="transform" type="translate" values="0,-15;0,80" dur="0.8s" begin="${delay}s" repeatCount="indefinite"/>
+          </line>`;
+        }).join('')}
+        <!-- shelter / roof above cat -->
+        <path d="M 80 95 L 160 60 L 240 95 Z" fill="#a8674a" stroke="#6b3e2a" stroke-width="1.5"/>
+        <rect x="78" y="93" width="164" height="6" fill="#8a5238"/>
+        <rect x="70" y="98" width="6" height="40" fill="#6b3e2a"/>
+        <rect x="244" y="98" width="6" height="40" fill="#6b3e2a"/>`;
+    } else if (isSnow) {
+      svg += `
+        <ellipse cx="70" cy="40" rx="35" ry="12" fill="#d4dee8"/>
+        <ellipse cx="180" cy="32" rx="50" ry="15" fill="#c4d0dc"/>
+        <ellipse cx="270" cy="42" rx="40" ry="13" fill="#d4dee8"/>
+        ${Array.from({length: 22}, (_, i) => {
+          const x = 15 + (i*14) % 300;
+          const delay = (i * 0.2).toFixed(2);
+          return `<circle cx="${x}" cy="50" r="2" fill="#fff" opacity="0.85">
+            <animateTransform attributeName="transform" type="translate" values="0,-20;0,90" dur="3s" begin="${delay}s" repeatCount="indefinite"/>
+          </circle>`;
+        }).join('')}
+        <!-- snowman next to cat -->
+        <ellipse cx="40" cy="155" rx="14" ry="8" fill="#f0f4fa"/>
+        <circle cx="40" cy="135" r="12" fill="#fff"/>
+        <circle cx="40" cy="120" r="9" fill="#fff"/>
+        <circle cx="37" cy="118" r="1" fill="#222"/>
+        <circle cx="43" cy="118" r="1" fill="#222"/>
+        <polygon points="40,121 42,125 38,125" fill="#ff8844"/>`;
+    } else if (isCloudy) {
+      svg += `
+        <ellipse cx="60" cy="35" rx="32" ry="10" fill="#fff" opacity="0.9"/>
+        <ellipse cx="170" cy="28" rx="45" ry="13" fill="#fff" opacity="0.95"/>
+        <ellipse cx="275" cy="42" rx="35" ry="11" fill="#fff" opacity="0.9"/>
+        <circle cx="265" cy="35" r="22" fill="#ffe066" opacity="0.5"/>`;
+    } else {
+      // SUNNY: sun + beach lounger + parasol
+      svg += `
+        <circle cx="260" cy="35" r="22" fill="#ffd34a"/>
+        <circle cx="260" cy="35" r="28" fill="#ffd34a" opacity="0.3"/>
+        ${[0,45,90,135,180,225,270,315].map(a => {
+          const r1=32, r2=42; const rad=a*Math.PI/180;
+          return `<line x1="${260+r1*Math.cos(rad)}" y1="${35+r1*Math.sin(rad)}" x2="${260+r2*Math.cos(rad)}" y2="${35+r2*Math.sin(rad)}" stroke="#ffd34a" stroke-width="2" stroke-linecap="round"/>`;
+        }).join('')}
+        <!-- parasol -->
+        <path d="M 15 100 Q 50 70 85 100 Z" fill="#ff6b8b" stroke="#a83a5a" stroke-width="1"/>
+        <path d="M 20 100 Q 35 80 50 100 M 50 100 Q 65 80 80 100" fill="#a83a5a" opacity="0.3"/>
+        <rect x="48" y="100" width="3" height="40" fill="#6b3e2a"/>
+        <!-- lounger -->
+        <rect x="20" y="138" width="65" height="6" rx="2" fill="#e8c886"/>
+        <rect x="22" y="143" width="3" height="14" fill="#a8884a"/>
+        <rect x="78" y="143" width="3" height="14" fill="#a8884a"/>
+        <!-- towel -->
+        <rect x="25" y="135" width="55" height="5" fill="#ff9eb5"/>
+        <!-- small flower -->
+        <circle cx="300" cy="155" r="3" fill="#ff9eb5"/>
+        <circle cx="300" cy="155" r="1.2" fill="#ffd34a"/>`;
+    }
+    // grass tufts
+    svg += `
+      <path d="M 5 145 q 3 -8 6 0 q 2 -6 4 0" fill="none" stroke="#3a6a2a" stroke-width="1.2"/>
+      <path d="M 305 142 q 3 -8 6 0 q 2 -6 4 0" fill="none" stroke="#3a6a2a" stroke-width="1.2"/>`;
+  }
+
+  // === EVENING ===
+  else if (timeOfDay === 'evening') {
+    // setting sun on horizon + house
+    svg += `
+      <circle cx="260" cy="120" r="20" fill="#ff7a4a"/>
+      <circle cx="260" cy="120" r="28" fill="#ff7a4a" opacity="0.3"/>
+      <!-- house -->
+      <rect x="30" y="100" width="70" height="45" fill="#d8b48a" stroke="#2a2c30" stroke-width="1"/>
+      <polygon points="25,100 65,70 105,100" fill="#a85238" stroke="#6b3e2a" stroke-width="1"/>
+      <!-- door -->
+      <rect x="55" y="120" width="14" height="25" fill="#6b3e2a"/>
+      <circle cx="65" cy="133" r="1" fill="#ffd34a"/>
+      <!-- windows (lit) -->
+      <rect x="38" y="108" width="10" height="10" fill="#ffd870" stroke="#2a2c30" stroke-width="0.8"/>
+      <rect x="82" y="108" width="10" height="10" fill="#ffd870" stroke="#2a2c30" stroke-width="0.8"/>
+      <!-- chimney + smoke -->
+      <rect x="80" y="78" width="6" height="14" fill="#6b3e2a"/>
+      <ellipse cx="86" cy="72" rx="4" ry="3" fill="#e0e0e0" opacity="0.7">
+        <animate attributeName="cy" values="72;55" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.7;0" dur="3s" repeatCount="indefinite"/>
+      </ellipse>
+      <!-- tree -->
+      <rect x="135" y="115" width="5" height="25" fill="#6b3e2a"/>
+      <circle cx="137" cy="108" r="14" fill="#3a6a2a"/>
+      <!-- path -->
+      <path d="M 60 145 Q 80 152 120 150" fill="none" stroke="#c4a878" stroke-width="6" stroke-linecap="round"/>`;
+  }
+
+  // === NIGHT ===
+  else {
+    // moon and stars or clouds
+    // --- Moon with phase ---
+    const phase = moonPhase(new Date());
+    const phaseName = moonPhaseName(phase);
+    const moonCx = isCloudy ? 240 : 250;
+    const moonCy = isCloudy ? 45 : 40;
+    const moonR  = isCloudy ? 20 : 22;
+    // Shadow circle offset (same radius). Waxing (p<0.5): shadow on left.
+    const dist = 2 * moonR * Math.sin(Math.PI * phase) * Math.sin(Math.PI * phase);
+    const shadowX = moonCx + (phase < 0.5 ? -dist : dist);
+    const moonSvg = `
+      <defs>
+        <mask id="moonMask">
+          <rect x="${moonCx - moonR - 2}" y="${moonCy - moonR - 2}" width="${moonR*2+4}" height="${moonR*2+4}" fill="white"/>
+          <circle cx="${shadowX.toFixed(2)}" cy="${moonCy}" r="${moonR}" fill="black"/>
+        </mask>
+      </defs>
+      <!-- subtle dark moon disk (visible at new moon edge) -->
+      <circle cx="${moonCx}" cy="${moonCy}" r="${moonR}" fill="#2a3550" opacity="0.5"/>
+      <!-- lit portion -->
+      <circle cx="${moonCx}" cy="${moonCy}" r="${moonR}" fill="#fffbe6" mask="url(#moonMask)"/>
+      <!-- glow -->
+      <circle cx="${moonCx}" cy="${moonCy}" r="${moonR+6}" fill="#fffbe6" opacity="0.12" mask="url(#moonMask)"/>
+      <!-- subtle craters (only on lit side) -->
+      <g mask="url(#moonMask)">
+        <circle cx="${moonCx-6}" cy="${moonCy-6}" r="3" fill="#d4d4c8" opacity="0.45"/>
+        <circle cx="${moonCx+6}" cy="${moonCy+6}" r="2" fill="#d4d4c8" opacity="0.45"/>
+        <circle cx="${moonCx+3}" cy="${moonCy-4}" r="1.2" fill="#d4d4c8" opacity="0.4"/>
+      </g>
+      <!-- phase label -->
+      <text x="${moonCx}" y="${moonCy + moonR + 12}" text-anchor="middle" font-size="9" fill="#fff" opacity="0.75" font-family="sans-serif">${phaseName}</text>
+    `;
+
+    if (isCloudy) {
+      svg += moonSvg;
+      svg += `
+        <ellipse cx="220" cy="50" rx="35" ry="11" fill="#3a4868" opacity="0.92"/>
+        <ellipse cx="260" cy="55" rx="30" ry="10" fill="#3a4868" opacity="0.9"/>`;
+    } else {
+      svg += moonSvg;
+      // stars with twinkling
+      const stars = [[30,25],[60,45],[95,20],[130,40],[160,15],[180,50],[210,30],[40,75],[100,90],[170,80],[290,90],[15,100],[270,15],[140,70]];
+      stars.forEach(([x,y], i) => {
+        svg += `<circle cx="${x}" cy="${y}" r="${1+(i%3)*0.5}" fill="#fff">
+          <animate attributeName="opacity" values="0.3;1;0.3" dur="${2+i%3}s" begin="${(i*0.2).toFixed(1)}s" repeatCount="indefinite"/>
+        </circle>`;
+      });
+      // shooting star
+      svg += `<line x1="60" y1="20" x2="100" y2="40" stroke="#fff" stroke-width="1.2" opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;0" dur="8s" repeatCount="indefinite"/>
+      </line>`;
+    }
+    // little bed next to cat
+    svg += `
+      <!-- bed -->
+      <rect x="20" y="138" width="75" height="22" rx="4" fill="#c95b7a" stroke="#8a3a55" stroke-width="1"/>
+      <rect x="22" y="135" width="14" height="22" rx="3" fill="#fff5e6"/>  <!-- pillow -->
+      <rect x="22" y="148" width="71" height="12" rx="2" fill="#f4d3df"/> <!-- blanket -->
+      <rect x="20" y="155" width="4" height="10" fill="#8a3a55"/>
+      <rect x="91" y="155" width="4" height="10" fill="#8a3a55"/>
+      <!-- ZZZ -->
+      <text x="120" y="105" font-size="14" font-weight="700" fill="#fff" opacity="0.8" font-family="sans-serif">
+        z<animate attributeName="opacity" values="0;0.9;0" dur="2.5s" repeatCount="indefinite"/>
+      </text>
+      <text x="128" y="92" font-size="11" font-weight="700" fill="#fff" opacity="0.7" font-family="sans-serif">
+        z<animate attributeName="opacity" values="0;0.8;0" dur="2.5s" begin="0.6s" repeatCount="indefinite"/>
+      </text>
+      <text x="135" y="80" font-size="9" font-weight="700" fill="#fff" opacity="0.6" font-family="sans-serif">
+        z<animate attributeName="opacity" values="0;0.7;0" dur="2.5s" begin="1.2s" repeatCount="indefinite"/>
+      </text>`;
+  }
+
+  bg.innerHTML = svg;
+}
+
+function dailyAdvice(tmax, tmin, code, precipSum, precipProb, wind, uv) {
+  const tips = [];
+
+  if (tmax >= 28) tips.push(`Жарко (до ${tmax}°): пей побольше воды, ищи тенёк.`);
+  else if (tmax >= 22) tips.push(`Тепло (до ${tmax}°): футболка — самое то.`);
+  else if (tmax >= 15) tips.push(`Днём ${tmax}° — лёгкая кофточка пригодится.`);
+  else if (tmax >= 8)  tips.push(`Прохладно (до ${tmax}°): надевай куртку.`);
+  else if (tmax >= 0)  tips.push(`Холодно (до ${tmax}°): шапка и тёплая куртка.`);
+  else                 tips.push(`Мороз (до ${tmax}°): одевайся теплее всего — шарф, варежки.`);
+
+  if (tmin <= 0 && tmax > 0) tips.push(`Ночью до ${tmin}° — возможен заморозок, прикрой рассаду.`);
+  else if (tmax - tmin >= 12) tips.push(`Большой перепад температур (${tmin}°…${tmax}°) — оденься слоями.`);
+
+  const willRain = [51,53,55,61,63,65,80,81,82].includes(code) || precipSum >= 1 || (precipProb !== null && precipProb >= 50);
+  if ([95,96,99].includes(code)) tips.push(`Гроза — лучше переждать дома, не стой под деревьями.`);
+  else if (willRain) tips.push(`Возможен дождь (${precipProb ?? '?'}%, ${precipSum?.toFixed(1) ?? '?'} мм) — возьми зонт.`);
+
+  if ([71,73,75,77,85,86].includes(code)) tips.push(`Будет снег — обуй непромокаемую обувь.`);
+
+  if (wind >= 40) tips.push(`Сильный ветер (${Math.round(wind)} км/ч) — держи шапку!`);
+  else if (wind >= 25) tips.push(`Ветрено (${Math.round(wind)} км/ч) — застегнись.`);
+
+  if (uv >= 7) tips.push(`УФ-индекс ${Math.round(uv)} — намажься кремом от солнца.`);
+  else if (uv >= 5) tips.push(`УФ ${Math.round(uv)} — на солнце надолго не задерживайся.`);
+
+  return tips;
+}
+
+async function fetchWeather(place, withDaily) {
+  const params = new URLSearchParams({
+    latitude: place.lat,
+    longitude: place.lon,
+    current: 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m',
+    timezone: 'Europe/Minsk'
+  });
+  if (withDaily) {
+    params.append('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset');
+    params.append('hourly', 'temperature_2m,weather_code,wind_speed_10m');
+    params.append('forecast_days', '7');
+  }
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  return await r.json();
+}
+
+async function loadMain() {
+  try {
+    const d = await fetchWeather(MAIN, true);
+    const t = Math.round(d.current.temperature_2m);
+    const code = d.current.weather_code;
+    const w = wmo(code);
+    document.getElementById('currentIcon').textContent = w.icon;
+    document.getElementById('currentTemp').textContent = `${t}°C`;
+    document.getElementById('currentDesc').textContent = w.desc;
+    document.getElementById('catMsg').textContent = catPhrase(t, code);
+
+    const tmax = Math.round(d.daily.temperature_2m_max[0]);
+    const tmin = Math.round(d.daily.temperature_2m_min[0]);
+    const dayCode = d.daily.weather_code[0];
+    const precipSum = d.daily.precipitation_sum?.[0] ?? 0;
+    const precipProb = d.daily.precipitation_probability_max?.[0] ?? null;
+    const wind = d.daily.wind_speed_10m_max?.[0] ?? 0;
+    const uv = d.daily.uv_index_max?.[0] ?? 0;
+
+    dressCat(t, code, precipProb);
+    setScene(code, precipProb);
+
+    const windKmh = d.current.wind_speed_10m ?? 0;
+    const windDir = d.current.wind_direction_10m ?? 0;
+    const dirs = ['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+    const dirLabel = dirs[Math.round(windDir / 45) % 8];
+    const sunrise = d.daily.sunrise?.[0]?.slice(11, 16) ?? '—';
+    const sunset  = d.daily.sunset?.[0]?.slice(11, 16) ?? '—';
+    document.getElementById('extras').innerHTML =
+      `<span>💨 ${Math.round(windKmh)} км/ч ${dirLabel}</span>` +
+      `<span>🌅 ${sunrise}</span>` +
+      `<span>🌇 ${sunset}</span>`;
+    const tips = dailyAdvice(tmax, tmin, dayCode, precipSum, precipProb, wind, uv);
+    document.getElementById('catAdvice').innerHTML =
+      '<strong>Советы на сегодня:</strong><ul>' +
+      tips.map(t => `<li>${t}</li>`).join('') + '</ul>';
+
+    // Hourly: find current hour in d.hourly.time, then take next 8
+    const nowIso = new Date().toISOString().slice(0, 13);
+    let startIdx = d.hourly.time.findIndex(t => t.slice(0, 13) >= nowIso);
+    if (startIdx < 0) startIdx = 0;
+    const hourlyEl = document.getElementById('hourly');
+    hourlyEl.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const idx = startIdx + i;
+      if (idx >= d.hourly.time.length) break;
+      const hTime = d.hourly.time[idx].slice(11, 16);
+      const hTemp = Math.round(d.hourly.temperature_2m[idx]);
+      const hIco = wmo(d.hourly.weather_code[idx]).icon;
+      const hWind = Math.round(d.hourly.wind_speed_10m?.[idx] ?? 0);
+      hourlyEl.innerHTML += `
+        <div class="hour">
+          <div class="hour-time">${hTime}</div>
+          <div class="hour-icon">${hIco}</div>
+          <div class="hour-temp">${hTemp}°</div>
+          <div class="hour-wind">💨 ${hWind}</div>
+        </div>`;
+    }
+
+    const fc = document.getElementById('forecast');
+    fc.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(d.daily.time[i]);
+      const dw = wmo(d.daily.weather_code[i]);
+      const tmax = Math.round(d.daily.temperature_2m_max[i]);
+      const tmin = Math.round(d.daily.temperature_2m_min[i]);
+      const dayName = i === 0 ? 'Сегодня' : DAYS[date.getDay()];
+      const dWind = Math.round(d.daily.wind_speed_10m_max?.[i] ?? 0);
+      fc.innerHTML += `
+        <div class="day">
+          <div class="day-name">${dayName}</div>
+          <div class="day-icon">${dw.icon}</div>
+          <div class="day-temp">${tmax}°</div>
+          <div class="day-temp-min">${tmin}°</div>
+          <div class="day-wind">💨 ${dWind}</div>
+        </div>`;
+    }
+  } catch (e) {
+    document.getElementById('catMsg').textContent = 'Мяу... не получилось получить погоду 😿';
+    console.error(e);
+  }
+}
+
+async function loadPlaces() {
+  const container = document.getElementById('places');
+  container.innerHTML = '';
+  for (const p of PLACES) {
+    try {
+      const d = await fetchWeather(p, false);
+      const t = Math.round(d.current.temperature_2m);
+      const w = wmo(d.current.weather_code);
+      container.innerHTML += `
+        <div class="place">
+          <div class="place-info">
+            <div class="place-name">${p.name}</div>
+            <div class="place-desc">${w.desc}</div>
+          </div>
+          <div class="place-icon">${w.icon}</div>
+          <div class="place-temp">${t}°</div>
+        </div>`;
+    } catch (e) {
+      container.innerHTML += `<div class="place"><div class="place-name">${p.name}</div><div class="place-desc">ошибка загрузки</div></div>`;
+    }
+  }
+  const now = new Date();
+  document.getElementById('updated').textContent =
+    `Обновлено: ${now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} · источник: Open-Meteo`;
+}
+
+async function loadAll() {
+  await Promise.all([loadMain(), loadPlaces()]);
+}
+
+const catEl = document.querySelector('.cat');
+const catPhrases = ['Мур-мур! 💕', 'Мяу!', 'Ня! ✨', 'Прр-прр... 🐾', 'Гладь ещё! 💖', 'Мяв! 🌸'];
+function petCat(e) {
+  if (catEl.classList.contains('happy')) return;
+  catEl.classList.add('happy');
+  setTimeout(() => catEl.classList.remove('happy'), 650);
+
+  const msgEl = document.getElementById('catMsg');
+  const original = msgEl.textContent;
+  msgEl.textContent = catPhrases[Math.floor(Math.random() * catPhrases.length)];
+  setTimeout(() => { msgEl.textContent = original; }, 1500);
+
+  const rect = catEl.getBoundingClientRect();
+  const area = catEl.parentElement;
+  const areaRect = area.getBoundingClientRect();
+  const cx = rect.left - areaRect.left + rect.width / 2;
+  const cy = rect.top - areaRect.top + 40;
+  const hearts = ['💕','💖','💗','✨','🐾'];
+  for (let i = 0; i < 6; i++) {
+    const h = document.createElement('div');
+    h.className = 'heart-burst';
+    h.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+    h.style.left = cx + 'px';
+    h.style.top  = cy + 'px';
+    const angle = (-Math.PI / 2) + (Math.random() - 0.5) * 1.6;
+    const dist  = 60 + Math.random() * 40;
+    h.style.setProperty('--dx', `calc(-50% + ${Math.cos(angle) * dist}px)`);
+    h.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+    h.style.animationDelay = (i * 0.04) + 's';
+    area.appendChild(h);
+    setTimeout(() => h.remove(), 1300);
+  }
+}
+catEl.addEventListener('click', petCat);
+
+const refreshBtn = document.getElementById('refreshBtn');
+refreshBtn.addEventListener('click', async () => {
+  refreshBtn.disabled = true;
+  refreshBtn.classList.add('spinning');
+  await loadAll();
+  refreshBtn.classList.remove('spinning');
+  refreshBtn.disabled = false;
+});
+
+loadAll();
+setInterval(loadAll, 10 * 60 * 1000);
+</script>
+</body>
+</html>
